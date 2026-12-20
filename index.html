@@ -254,7 +254,7 @@
             checkBtn.addEventListener('click', function() {
                 const vin = vinInput.value.trim();
                 clearAllMessages();
-                hideAllSectionsExcept(inputSection);
+                hideAllSectionsExcept(inputSection); showSection(results); setTimeout(() => showSection(results), 100); showSection(results);
 
                 // Validate VIN length
                 if (!vin || vin.length !== 17) {
