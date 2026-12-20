@@ -5,11 +5,23 @@
   <title>AutoVin</title>
   <style>
     body {background:#2c3e50; color:#ecf0f1; padding:20px; font-family:sans-serif;}
-    .container {max-width:500px; margin:0 auto;}
-    .vin {width:100%;padding:10px;background:#34495e;color:#ecf0f1;border:none;border-radius:4px;margin:10px 0;}
+    .container {max-width:700px; margin:0 auto;}
+    .vin {width:100%;padding:10px;background:#34495e;color:#ecf0f1;border:none;border-radius:4px;margin:10px 0;box-sizing:border-box;}
     .check {width:100%;padding:10px;background:#e74c3c;color:white;border:none;border-radius:4px;cursor:pointer;}
     .check:disabled{background:#7f8c8d;cursor:not-allowed;}
-    #results {margin:10px 0;padding:10px;background:#34495e;border-radius:4px;display:none;}
+    #placeholder {margin:10px 0;}
+    #results {margin:10px 0;display:none;}
+    .card {margin:10px 0;padding:12px;background:#34495e;border-radius:4px;}
+    .card h2 {margin:0 0 8px;font-size:18px;}
+    .card h3 {margin:10px 0 4px;font-size:15px;}
+    .card dl {display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:0;}
+    .card dt {color:#bdc3c7;}
+    .card dd {margin:0;}
+    .card ul {padding-left:18px;margin:6px 0;}
+    .card li {margin:6px 0;font-size:14px;}
+    .card a {color:#f1c40f;}
+    .note {color:#bdc3c7;font-size:13px;margin:6px 0;}
+    .warn {color:#e74c3c;font-weight:bold;}
     .error {background:#c0392b;color:white;padding:10px;border-radius:4px;margin:10px 0;}
   </style>
 </head>
@@ -18,21 +30,263 @@
     <h1>AutoVin</h1>
     <input type="text" id="vin" class="vin" placeholder="17-char VIN" maxlength="17">
     <button type="button" class="check" id="go">Check VIN</button>
-    <div id="results" class="no-results">Enter a VIN above.</div>
-    <div id="errors" style="display:none;"></div>
+    <div id="placeholder">Enter a VIN above.</div>
+    <div id="errors" class="error" style="display:none;"></div>
+    <div id="results"></div>
   </div>
 
   <script>
+    const VPIC = 'https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/';
+    const NHTSA = 'https://api.nhtsa.gov/';
+
     const go = document.getElementById('go');
     const vin = document.getElementById('vin');
+    const placeholder = document.getElementById('placeholder');
     const results = document.getElementById('results');
-    const noResults = document.getElementById('noResults');
     const errors = document.getElementById('errors');
+    let requestId = 0;
+
+    // ---------- helpers ----------
+
+    function el(tag, opts, children) {
+      const n = document.createElement(tag);
+      if (opts && opts.cls) n.className = opts.cls;
+      if (opts && opts.text != null) n.textContent = opts.text;
+      if (opts && opts.href) { n.href = opts.href; n.target = '_blank'; n.rel = 'noopener'; }
+      (children || []).forEach(c => n.appendChild(c));
+      return n;
+    }
+
+    function clean(v) {
+      return v == null ? '' : String(v).trim();
+    }
+
+    function truncate(s, max) {
+      s = clean(s);
+      return s.length > max ? s.slice(0, max - 1) + '…' : s;
+    }
+
+    async function getJson(url) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }
+
+    function card(title, note, children) {
+      const c = el('div', {cls: 'card'}, [el('h2', {text: title})]);
+      if (note) c.appendChild(el('p', {cls: 'note', text: note}));
+      (children || []).forEach(x => c.appendChild(x));
+      return c;
+    }
+
+    function loadingCard(title) {
+      return card(title, null, [el('p', {text: 'Loading...'})]);
+    }
+
+    function factList(rows) {
+      const list = el('dl');
+      rows.forEach(([k, v]) => {
+        if (clean(v)) {
+          list.appendChild(el('dt', {text: k}));
+          list.appendChild(el('dd', {text: clean(v)}));
+        }
+      });
+      return list;
+    }
+
+    function showError(m) {
+      errors.textContent = m;
+      errors.style.display = 'block';
+      results.style.display = 'none';
+      placeholder.style.display = 'none';
+    }
+
+    function clearErrors() {
+      errors.style.display = 'none';
+      errors.textContent = '';
+    }
+
+    // ---------- sections ----------
+
+    function vehicleCard(r) {
+      const litres = clean(r.DisplacementL) ? Number(r.DisplacementL).toFixed(1) + ' L' : '';
+      const engine = [
+        litres,
+        clean(r.EngineCylinders) ? r.EngineCylinders + ' cyl' : '',
+        clean(r.EngineConfiguration),
+        clean(r.EngineHP) ? r.EngineHP + ' hp' : ''
+      ].filter(Boolean).join(', ');
+      const airbags = [r.AirBagLocFront, r.AirBagLocSide, r.AirBagLocCurtain, r.AirBagLocKnee, r.AirBagLocSeatCushion]
+        .map(clean).filter(Boolean).join('; ');
+      const plant = [r.PlantCity, r.PlantState, r.PlantCountry].map(clean).filter(Boolean).join(', ');
+      const transmission = clean(r.TransmissionStyle) +
+        (clean(r.TransmissionSpeeds) ? ' (' + r.TransmissionSpeeds + '-speed)' : '');
+
+      return card('Vehicle', 'Source: NHTSA vPIC decode', [
+        factList([
+          ['Make', r.Make],
+          ['Model', r.Model],
+          ['Year', r.ModelYear],
+          ['Trim', r.Trim],
+          ['Body', r.BodyClass],
+          ['Doors', r.Doors],
+          ['Vehicle type', r.VehicleType],
+          ['Engine', engine],
+          ['Fuel', r.FuelTypePrimary],
+          ['Transmission', transmission.trim()],
+          ['Airbags', airbags],
+          ['Manufacturer', r.Manufacturer],
+          ['Plant', plant],
+          ['Decode status', r.ErrorText]
+        ])
+      ]);
+    }
+
+    function recallsCard(r, list) {
+      const title = 'Recalls';
+      const note = 'Model-year level (' + r.ModelYear + ' ' + r.Make + ' ' + r.Model + '). ' +
+        'Not VIN-specific: check your VIN with NHTSA to confirm open recalls for this car.';
+      if (!list.length) return card(title, note, [el('p', {text: 'No recalls found for this model-year.'})]);
+
+      const items = list.slice(0, 10).map(x => {
+        const flags = [];
+        if (x.parkIt) flags.push(el('span', {cls: 'warn', text: 'PARK OUTSIDE'}));
+        if (x.overTheAirUpdate) flags.push(el('span', {text: 'OTA fix available'}));
+        return el('li', null, [
+          el('strong', {text: (x.NHTSACampaignNumber || 'Campaign') + ' · ' + (x.ReportReceivedDate || '') + ' · ' + (x.Component || '')}),
+          el('div', {text: truncate(x.Summary, 300)}),
+          ...flags.flatMap(f => [el('span', {text: ' '}), f])
+        ]);
+      });
+      const extra = list.length > 10 ? el('p', {cls: 'note', text: 'Showing 10 of ' + list.length + '.'}) : null;
+      return card(title, note, [
+        el('p', {text: list.length + ' recall campaign(s) for this model-year.'}),
+        el('ul', null, items),
+        ...(extra ? [extra] : [])
+      ]);
+    }
+
+    function complaintsCard(r, list) {
+      const note = 'NHTSA owner complaints for the same model-year. Model-wide, not this VIN. ' +
+        'A crash or fire report is an owner claim, not a verified accident.';
+      const crashes = list.filter(x => x.crash);
+      const fires = list.filter(x => x.fire);
+      const injuries = list.reduce((s, x) => s + (Number(x.numberOfInjuries) || 0), 0);
+      const deaths = list.reduce((s, x) => s + (Number(x.numberOfDeaths) || 0), 0);
+      const recentCrashes = crashes
+        .slice()
+        .sort((a, b) => (Date.parse(b.dateOfIncident) || 0) - (Date.parse(a.dateOfIncident) || 0))
+        .slice(0, 5)
+        .map(x => el('li', null, [
+          el('strong', {text: (x.dateOfIncident || 'Date unknown') + ' · ' + (x.components || 'Component unknown')}),
+          el('div', {text: truncate(x.summary, 250)})
+        ]));
+
+      return card('Complaints & crash reports', note, [
+        factList([
+          ['Complaints', String(list.length)],
+          ['Crash reports', String(crashes.length)],
+          ['Fire reports', String(fires.length)],
+          ['Injuries reported', String(injuries)],
+          ['Deaths reported', String(deaths)]
+        ]),
+        ...(recentCrashes.length ? [el('h3', {text: 'Most recent crash reports'}), el('ul', null, recentCrashes)] : [])
+      ]);
+    }
+
+    function ratingsCard(list) {
+      const note = 'NHTSA crash test ratings, by body variant (model-year level).';
+      if (!list.length) return card('Safety ratings', note, [el('p', {text: 'No ratings found.'})]);
+      return card('Safety ratings', note, list.map(x => factList([
+        ['Variant', x.VehicleDescription],
+        ['Overall', x.OverallRating],
+        ['Front crash: driver', x.FrontCrashDriversideRating],
+        ['Front crash: passenger', x.FrontCrashPassengersideRating],
+        ['Side crash: driver', x.SideCrashDriversideRating],
+        ['Side crash: passenger', x.SideCrashPassengersideRating],
+        ['Rollover', x.RolloverRating]
+      ])));
+    }
+
+    function historyCard(v) {
+      const vinQ = encodeURIComponent(v);
+      const links = [
+        ['NICB VINCheck: theft and total-loss records (free, you complete the CAPTCHA)', 'https://www.nicb.org/vincheck'],
+        ['NHTSA: check recalls for this exact VIN', 'https://www.nhtsa.gov/vehicle/' + vinQ],
+        ['DOJ list of approved NMVTIS providers (official title and salvage data)', 'https://vehiclehistory.bja.ojp.gov/nmvtis_vehiclehistory'],
+        ['EpicVIN: free VIN check (title check is a paid upgrade)', 'https://epicvin.com'],
+        ['ClearVin: free VIN lookup and report preview (full report paid)', 'https://www.clearvin.com'],
+        ['GoodCar: free search by VIN (full history paid)', 'https://goodcar.com']
+      ];
+      return card('Title, salvage & accident history',
+        'No free public API gives title status (clean, salvage, rebuilt) or accident history for a VIN. ' +
+        'These sites are form-based and use CAPTCHAs, so check them yourself:', [
+          el('ul', null, links.map(([label, href]) => el('li', null, [el('a', {href, text: label})])))
+        ]);
+    }
+
+    // ---------- main flow ----------
+
+    async function lookup(v) {
+      const id = ++requestId;
+      const d = await getJson(VPIC + v + '?format=json');
+      if (id !== requestId) return;
+
+      const r = d.Results && d.Results[0];
+      if (!r || (!r.Make && !r.Model && !r.ModelYear)) {
+        showError('No data found for this VIN.');
+        return;
+      }
+
+      results.replaceChildren(
+        vehicleCard(r),
+        loadingCard('Recalls'),
+        loadingCard('Complaints & crash reports'),
+        loadingCard('Safety ratings'),
+        historyCard(v)
+      );
+      results.style.display = 'block';
+      placeholder.style.display = 'none';
+
+      loadExtras(id, r, v);
+    }
+
+    async function loadExtras(id, r, v) {
+      const make = encodeURIComponent(r.Make);
+      const model = encodeURIComponent(r.Model);
+      const year = encodeURIComponent(r.ModelYear);
+
+      const [recalls, complaints, ratings] = await Promise.allSettled([
+        getJson(NHTSA + 'recalls/recallsByVehicle?make=' + make + '&model=' + model + '&modelYear=' + year),
+        getJson(NHTSA + 'complaints/complaintsByVehicle?make=' + make + '&model=' + model + '&modelYear=' + year),
+        getJson(NHTSA + 'SafetyRatings/modelyear/' + year + '/make/' + make + '/model/' + model)
+          .then(s => Promise.all((s.Results || []).slice(0, 4).map(x =>
+            getJson(NHTSA + 'SafetyRatings/VehicleId/' + x.VehicleId)
+              .then(rr => rr.Results && rr.Results[0] ? Object.assign({VehicleDescription: x.VehicleDescription}, rr.Results[0]) : null)
+              .catch(() => null)
+          )))
+          .then(list => list.filter(Boolean))
+      ]);
+      if (id !== requestId) return;
+
+      const slots = [
+        [1, recalls, list => recallsCard(r, list), 'Recalls'],
+        [2, complaints, list => complaintsCard(r, list), 'Complaints & crash reports'],
+        [3, ratings, list => ratingsCard(list), 'Safety ratings']
+      ];
+      slots.forEach(([idx, res, render, title]) => {
+        const old = results.children[idx];
+        const next = res.status === 'fulfilled'
+          ? render(res.value.results || res.value)
+          : card(title, null, [el('p', {text: 'Could not load: ' + res.reason.message})]);
+        results.replaceChild(next, old);
+      });
+    }
 
     go.addEventListener('click', function() {
-      const v = vin.value.trim();
+      const v = vin.value.trim().toUpperCase();
       clearErrors();
-      if (!v || v.length !== 17) {
+      if (v.length !== 17) {
         showError('Enter exactly 17 characters');
         return;
       }
@@ -42,38 +296,13 @@
       }
       go.disabled = true;
       go.textContent = 'Decoding...';
-      fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/' + v + '?format=json')
-        .then(r => {
-          if (!r.ok) throw new Error('Network error ' + r.status);
-          return r.json();
-        })
-        .then(d => {
-          document.getElementById('go').disabled = false;
-          document.getElementById('go').textContent = 'Check VIN';
-          if (d.Results && d.Results.length > 0) {
-            const r = d.Results[0];
-            const html = '<h3>Make: ' + r.Make + '</h3><h3>Model: ' + r.Model + '</h3><h3>Year: ' + r.Year + '</h3>';
-            document.getElementById('results').innerHTML = html;
-            document.getElementById('results').style.display = 'block';
-            document.getElementById('noResults').style.display = 'none';
-          } else {
-            showError('No data found for this VIN.');
-          }
-        })
-        .catch(e => {
-          document.getElementById('go').disabled = false;
-          document.getElementById('go').textContent = 'Check VIN';
-          showError('Error: ' + e.message);
+      lookup(v)
+        .catch(e => showError('Error: ' + e.message))
+        .finally(() => {
+          go.disabled = false;
+          go.textContent = 'Check VIN';
         });
-}
-
-function showError(m) {
-  const e = document.getElementById('errors');
-  const n = document.getElementById('noResults');
-  e.style.display = 'block';
-  n.style.display = 'none';
-  e.textContent = m;
-}
-</script>
+    });
+  </script>
 </body>
 </html>
