@@ -3,59 +3,44 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoVin - Comprehensive VIN Decoder & Vehicle History</style>
+    <title>AutoVin - VIN Decoder</title>
     <style>
-        :root {
-            --primary: #2c3e50;
-            --secondary: #34495e;
-            --accent: #e74c3c;
-            --light: #ecf0f1;
-            --dark: #2c3e50;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
+        /* Fallback colors if CSS variables don't resolve */
         body {
+            background: #2c3e50;
+            color: #ecf0f1;
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: var(--primary);
-            color: var(--light);
-            min-height: 100vh;
-            line-height: 1.6;
         }
-
+        
         .page {
-            max-width: 900px;
+            max-width: 800px;
             margin: 40px auto;
             padding: 20px;
         }
-
+        
         h1 {
             text-align: center;
             padding: 20px 0;
-            color: var(--accent);
+            color: #e74c3c;
             text-transform: uppercase;
             letter-spacing: 2px;
         }
-
+        
         .section {
-            background: var(--secondary);
+            background: #34495e;
             padding: 20px;
             border-radius: 8px;
             margin: 20px 0;
         }
-
+        
         .section h2 {
-            color: var(--accent);
+            color: #e74c3c;
             margin-bottom: 15px;
             text-align: center;
             text-transform: uppercase;
             font-size: 1rem;
         }
-
+        
         .vin-input {
             width: 100%;
             padding: 12px;
@@ -63,19 +48,19 @@
             border: none;
             border-radius: 4px;
             margin-bottom: 10px;
-            background: var(--dark);
-            color: var(--light);
+            background: #2c3e50;
+            color: #ecf0f1;
         }
-
+        
         .vin-input:focus {
             outline: none;
-            border: 2px solid var(--accent);
+            border: 2px solid #e74c3c;
         }
-
+        
         .check-btn {
             width: 100%;
             padding: 12px;
-            background: var(--accent);
+            background: #e74c3c;
             color: white;
             border: none;
             border-radius: 4px;
@@ -85,38 +70,38 @@
             letter-spacing: 1px;
             transition: background 0.3s;
         }
-
+        
         .check-btn:hover {
             background: #c0392b;
         }
-
+        
         .check-btn:disabled {
             background: #7f8c8d;
             cursor: not-allowed;
         }
-
+        
         .result-card {
-            background: var(--dark);
+            background: #2c3e50;
             padding: 15px;
             border-radius: 8px;
             margin: 10px 0;
-            border-left: 4px solid var(--accent);
+            border-left: 4px solid #e74c3c;
         }
-
+        
         .result-card th {
-            color: var(--accent);
+            color: #e74c3c;
             text-transform: uppercase;
             font-size: 0.75rem;
             letter-spacing: 1px;
             margin-bottom: 5px;
             display: block;
         }
-
+        
         .result-card td {
-            color: var(--light);
+            color: #ecf0f1;
             margin-bottom: 5px;
         }
-
+        
         .risk-flag {
             padding: 8px 12px;
             border-radius: 4px;
@@ -125,35 +110,35 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-
+        
         .risk-salvage { background: #c0392b; color: white; }
         .risk-flood { background: #e67e22; color: white; }
         .risk-theft { background: #e74c3c; color: white; }
         .risk-recall { background: #9b59b6; color: white; }
         .risk-clean { background: #27ae60; color: white; }
-
+        
         .no-results {
             text-align: center;
             padding: 20px;
             color: #7f8c8d;
         }
-
+        
         .footer {
             text-align: center;
             padding: 20px;
             color: #7f8c8d;
             font-size: 0.8rem;
         }
-
+        
         .footer a {
-            color: var(--accent);
+            color: #e74c3c;
             text-decoration: none;
         }
-
+        
         .footer a:hover {
             text-decoration: underline;
         }
-
+        
         .disclaimer {
             background: #34495e;
             padding: 10px;
@@ -162,7 +147,7 @@
             font-size: 0.8rem;
             color: #bdc3c7;
         }
-
+        
         @media (max-width: 480px) {
             .page {
                 padding: 10px;
@@ -227,9 +212,8 @@
                     <li><a href="https://www.carfax.com" target="_blank">Carfax</a></li>
                     <li><a href="https://www.autocheck.com" target="_blank">AutoCheck</a></li>
                 </ul>
-                <p class="disclaimer">
-                    📋 <strong>Note:</strong> The free NHTSA database provides limited safety and specification data. 
-                    Full incident/condition history requires a paid vehicle history report.</p>
+                <p class="disclaimer">📋 <strong>Note:</strong> The free NHTSA database provides limited safety and specification data. 
+                Full incident/condition history requires a paid vehicle history report.</p>
             </div>
         </div>
 
@@ -309,7 +293,7 @@
                 }
             });
 
-            // NHTSA API call - STORE DATA in window object for recall check
+            // NHTSA API call
             function callNHTSAAPI(vin) {
                 return fetch(`${API_BASE}/${vin}?format=json`)
                     .then(response => {
@@ -317,7 +301,7 @@
                         return response.json();
                     })
                     .then(data => {
-                        // STORE DATA for recall check use
+                        // Store data for recall check
                         window.lastNHTSAData = data;
                         if (data.Results && data.Results.length > 0) {
                             displayNHTSARecord(data.Results[0]);
@@ -332,7 +316,6 @@
             }
 
             // Theft/salvage/flood check - uses NICB VINCheck concept
-            // Since NICB has no public API, we provide guidance
             function callTheftCheck(vin) {
                 // NICB VINCheck doesn't have a public API, so we provide guidance
                 showTheftInfo(vin);
@@ -357,7 +340,7 @@
                 showSection('theft');
             }
 
-            // Recall/safety check - NOW USES window.lastNHTSAData
+            // Recall/safety check
             function callRecallCheck(vin) {
                 // Use the stored NHTSA data if available
                 if (window.lastNHTSAData) {
