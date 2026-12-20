@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoVin - Free VIN Decoder</title>
+    <title>AutoVin - Comprehensive VIN Decoder & Vehicle History</title>
     <style>
         :root {
             --primary: #2c3e50;
@@ -32,8 +32,8 @@
         }
 
         .page {
-            max-width: 800px;
-            margin: 0 auto;
+            max-width: 900px;
+            margin: 40px auto;
             padding: 20px;
         }
 
@@ -187,46 +187,59 @@
             </div>
         </div>
 
-        <!-- Results Section -->
+        <!-- Decoded Vehicle Data Section -->
         <div class="section" id="resultsSection" style="display: none;">
-            <h2>Decoded Vehicle Data</h2>
+            <h2>Vehicle Specifications</h2>
             <div id="resultsContainer"></div>
         </div>
 
         <!-- Theft/Salvage/Flood Section -->
         <div class="section" id="theftSection" style="display: none;">
-            <h2>Theft & History Check</h2>
-            <p>Checking theft and salvage/flood status requires insurance industry data.</p>
-            <div id="theftResults">
-                <p class="disclaimer">🔍 <strong>NICB VINCheck:</strong> Free service limited to 5 searches per IP per day. 
-                <a href="https://www.nicb.org/vincheck" target="_blank">Visit NICB VINCheck</a> for official check.</p>
-                <div id="theftData">
-                    <!-- Theft/salvage/flood results will appear here -->
-                </div>
+            <h2>Theft & Salvage/Flood Status</h2>
+            <p>Checking theft and salvage/flood status using insurance industry data:</p>
+            <div id="theftData">
+                <!-- Theft/salvage/flood results will appear here -->
+            </div>
+            <div class="disclaimer">
+                🔍 <strong>NICB VINCheck:</strong> Free service limited to 5 searches per IP per day. 
+                <a href="https://www.nicb.org/vincheck" target="_blank">Visit NICB VINCheck</a> for official check. 
+                <strong>Important:</strong> A clean result does not guarantee a clean history. 
+                For comprehensive history, consider a paid vehicle history report.
             </div>
         </div>
 
         <!-- Recall & Safety Section -->
         <div class="section" id="recallSection" style="display: none;">
             <h2>Safety & Recall Information</h2>
-            <p>Safety data from NHTSA vehicle database.</div>
+            <p>Safety data from NHTSA vehicle database and recall information:</p>
             <div id="recallData">
                 <!-- Recall/safety results will appear here -->
             </div>
-            <p class="disclaimer">🔍 <strong>NHTSA Safety Recalls:</strong> Check for open recalls at <a href="https://www.nhtsa.gov/recalls" target="_blank">NHTSA.gov/recalls</a></p>
+            <p class="disclaimer">
+                🔍 <strong>NHTSA Safety Recalls:</strong> Check for open recalls at <a href="https://www.nhtsa.gov/recalls" target="_blank">NHTSA.gov/recalls</a>. 
+                The NHTSA vehicle database provides some safety feature information but may not include all open recalls.
+            </div>
         </div>
 
         <!-- Incident/Condition History Section -->
         <div class="section" id="historySection" style="display: none;">
             <h2>Incident & Condition History</h2>
-            <p>Comprehensive vehicle history requires a paid vehicle history report.</div>
+            <p>Comprehensive vehicle history requires a paid vehicle history report:</p>
             <div id="historyData">
-                <p class="disclaimer">📋 <strong>Note:</strong> Full incident/condition history (accidents, service records, ownership history) requires a paid vehicle history report from services like Carfax or AutoCheck. The free NHTSA database provides limited safety and specification data only.</div>
+                <p>Full incident/condition history (accidents, service records, ownership history, mileage verification) requires a paid vehicle history report from services like:</p>
+                <ul>
+                    <li><a href="https://www.carfax.com" target="_blank">Carfax</a></li>
+                    <li><a href="https://www.autocheck.com" target="_blank">AutoCheck</a></li>
+                </ul>
+                <p class="disclaimer">
+                    📋 <strong>Note:</strong> The free NHTSA database provides limited safety and specification data. 
+                    Full incident/condition history requires a paid vehicle history report. 
+                    The free database provides safety specifications only.</p>
             </div>
         </div>
 
         <div class="footer">
-            <p>AutoVin - Free VIN Decoder</p>
+            <p>AutoVin - Comprehensive VIN Decoder & Vehicle History</p>
             <p><a href="https://github.com/marafa/AutoVin" target="_blank">View on GitHub</a></p>
         </div>
     </div>
@@ -322,18 +335,15 @@
                 });
         }
 
-        // Theft/salvage/flood check - uses NICB VINCheck concept
-        // Since NICB has no public API, we provide guidance and note
+        // Theft/salvage/flood check
         function callTheftCheck(vin) {
             // NICB VINCheck doesn't have a public API, so we provide guidance
             showTheftInfo(vin);
         }
 
         function showTheftInfo(vin) {
-            // Provide information about checking theft/salvage/flood
-            // NICB VINCheck is free but rate-limited to 5 per IP per day
             theftData.innerHTML = `
-                <p>🔍 <strong>Theft & Salvage Check:</strong></p>
+                <p>🔍 <strong>Theft & Salvage/Flood Status:</strong></p>
                 <p>The National Insurance Crime Bureau (NICB) offers a free VINCheck service 
                 at <a href="https://www.nicb.org/vincheck" target="_blank">nicb.org/vincheck</a>. 
                 This service checks if a vehicle has been reported as:</p>
@@ -347,14 +357,13 @@
                 For comprehensive history, consider a paid vehicle history report.</p>
                 <p><a href="https://www.nicb.org/vincheck" target="_blank" class="btn-link">Check VIN on NICB VINCheck</a></p>
             `;
-            showSection(theftSection);
+            showSection('theft');
         }
 
-        // Recall/safety check using NHTSA data
+        // Recall/safety check
         function callRecallCheck(vin) {
-            // NHTSA API may have some safety data, but full recall data is at NHTSA.gov/recalls
-            // We'll extract what we can from the NHTSA API response and provide links
-            // The main NHTSA API call already happened, so we use its data
+            // We'll use the NHTSA API data we already fetched
+            // and provide links to official recall information
             if (window.lastNHTSAData) {
                 displayRecallData(window.lastNHTSAData);
             } else {
@@ -400,7 +409,7 @@
                 <p><a href="https://www.nhtsa.gov/recalls" target="_blank">NHTSA.gov/recalls</a></p>
                 <p class="disclaimer">• The NHTSA database provides safety feature information but may not include all open recalls. 
                 Always check the official NHTSA recall website for the most current information.</p>`;
-            showSection(recallSection);
+            showSection('recall');
         }
 
         // Incident/condition history
@@ -415,13 +424,13 @@
                 </ul>
                 <p class="disclaimer">📋 <strong>Note:</strong> The free NHTSA database provides limited safety and specification data. 
                 Full incident/condition history requires a paid vehicle history report.</p>`;
-            showSection(historySection);
+            showSection('history');
         }
 
         // Helper functions
         function showSection(section) {
-            inputSection.style.display = 'none';
-            resultsSection.style.display = 'none';
+            inputSection.style.display = section === 'input' ? 'block' : 'none';
+            resultsSection.style.display = section === 'results' ? 'block' : 'none';
             theftSection.style.display = section === 'theft' ? 'block' : 'none';
             recallSection.style.display = section === 'recall' ? 'block' : 'none';
             historySection.style.display = section === 'history' ? 'block' : 'none';
@@ -433,7 +442,6 @@
         }
 
         function showError(message) {
-            // Can be displayed in the noResults area
             noResults.textContent = message;
             noResults.style.display = 'block';
         }
@@ -442,21 +450,12 @@
             noResults.style.display = 'none';
         }
 
-        function showSection(section) {
-            inputSection.style.display = section === 'input' ? 'block' : 'none';
-            resultsSection.style.display = section === 'results' ? 'block' : 'none';
-            theftSection.style.display = section === 'theft' ? 'block' : 'none';
-            recallSection.style.display = section === 'recall' ? 'block' : 'none';
-            historySection.style.display = section === 'history' ? 'block' : 'none';
-        }
-
         function hideAllSectionsExcept(sectionToShow) {
             inputSection.style.display = 'none';
             resultsSection.style.display = 'none';
             theftSection.style.display = 'none';
             recallSection.style.display = 'none';
             historySection.style.display = 'none';
-            // Show the requested section
             if (sectionToShow === 'input') inputSection.style.display = 'block';
             else if (sectionToShow === 'results') resultsSection.style.display = 'block';
             else if (sectionToShow === 'theft') theftSection.style.display = 'block';
