@@ -11,6 +11,10 @@
             --accent: #e74c3c;
             --light: #ecf0f1;
             --dark: #2c3e50;
+            --ok: #27ae60;
+            --bad: #c0392b;
+            --warn: #f39c12;
+            --info: #3498db;
         }
 
         * {
@@ -28,8 +32,8 @@
         }
 
         .page {
-            max-width: 600px;
-            margin: 40px auto;
+            max-width: 800px;
+            margin: 0 auto;
             padding: 20px;
         }
 
@@ -41,83 +45,38 @@
             letter-spacing: 2px;
         }
 
-        .vin-card {
+        .section {
             background: var(--secondary);
             padding: 20px;
             border-radius: 8px;
             margin: 20px 0;
-            display: none;
         }
 
-        .vin-card.active {
-            display: block;
-        }
-
-        .vin-card h2 {
+        .section h2 {
             color: var(--accent);
             margin-bottom: 15px;
             text-align: center;
-            font-size: 1.1rem;
-        }
-
-        .field-row {
-            margin: 8px 0;
-        }
-
-        .field-label {
-            color: var(--accent);
             text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 1px;
-            float: left;
-            clear: left;
-            width: 25%;
-        }
-
-        .field-value {
-            color: var(--light);
-            margin-left: 30%;
             font-size: 1rem;
         }
 
-        .error-msg {
-            background: #c0392b;
-            color: white;
-            padding: 10px;
-            border-radius: 4px;
-            text-align: center;
-            margin: 10px 0;
-        }
-
-        .success-msg {
-            background: #27ae60;
-            color: white;
-            padding: 10px;
-            border-radius: 4px;
-            text-align: center;
-            margin: 10px 0;
-        }
-
-        .input-group {
-            margin-bottom: 15px;
-        }
-
-        .input-group .vin-input {
+        .vin-input {
             width: 100%;
             padding: 12px;
             font-size: 1rem;
             border: none;
             border-radius: 4px;
+            margin-bottom: 10px;
             background: var(--dark);
             color: var(--light);
         }
 
-        .input-group .vin-input:focus {
+        .vin-input:focus {
             outline: none;
             border: 2px solid var(--accent);
         }
 
-        .input-group .check-btn {
+        .check-btn {
             width: 100%;
             padding: 12px;
             background: var(--accent);
@@ -131,40 +90,56 @@
             transition: background 0.3s;
         }
 
-        .input-group .check-btn:hover {
+        .check-btn:hover {
             background: #c0392b;
         }
 
-        .input-group .check-btn:disabled {
+        .check-btn:disabled {
             background: #7f8c8d;
             cursor: not-allowed;
         }
 
-        .spinner {
-            text-align: center;
-            margin: 15px 0;
+        .result-card {
+            background: var(--dark);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid var(--accent);
         }
 
-        .spinner::after {
-            content: '';
-            width: 20px;
-            height: 20px;
-            margin: 0 auto;
-            border: 3px solid var(--accent);
-            border-top: 3px solid transparent;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
+        .result-card th {
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            display: block;
         }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .result-card td {
+            color: var(--light);
+            margin-bottom: 5px;
         }
+
+        .risk-flag {
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 5px 0;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .risk-salvage { background: #c0392b; color: white; }
+        .risk-flood { background: #e67e22; color: white; }
+        .risk-theft { background: #e74c3c; color: white; }
+        .risk-recall { background: #9b59b6; color: white; }
+        .risk-clean { background: #27ae60; color: white; }
 
         .no-results {
             text-align: center;
             padding: 20px;
             color: #7f8c8d;
-            display: block;
         }
 
         .footer {
@@ -183,16 +158,18 @@
             text-decoration: underline;
         }
 
+        .disclaimer {
+            background: #34495e;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-size: 0.8rem;
+            color: #bdc3c7;
+        }
+
         @media (max-width: 480px) {
             .page {
                 padding: 10px;
-            }
-            .field-label {
-                width: 40%;
-            }
-            .field-value {
-                margin-left: 45%;
-                font-size: 0.9rem;
             }
         }
     </style>
@@ -201,27 +178,55 @@
     <div class="page">
         <h1>AutoVin</h1>
 
-        <div class="vin-card" id="vinCard">
-            <h2>Decode VIN</h2>
+        <!-- VIN Input Section -->
+        <div class="section" id="inputSection">
+            <h2>Check VIN</h2>
             <div class="input-group">
                 <input type="text" id="vinInput" class="vin-input" placeholder="Enter 17-character VIN" maxlength="17">
                 <button type="button" class="check-btn" id="checkBtn">Check VIN</button>
             </div>
         </div>
 
-        <div class="vin-card active" id="resultsCard" style="display: none;">
-            <h2>Results</h2>
-            <div id="spinner" class="spinner"></spinner>
-            <div id="fields" class="fields"></fields>
+        <!-- Results Section -->
+        <div class="section" id="resultsSection" style="display: none;">
+            <h2>Decoded Vehicle Data</h2>
+            <div id="resultsContainer"></div>
         </div>
 
-        <div class="error-msg" id="errorMsg" style="display: none;"></div>
-        <div class="success-msg" id="successMsg" style="display: none;"></div>
+        <!-- Theft/Salvage/Flood Section -->
+        <div class="section" id="theftSection" style="display: none;">
+            <h2>Theft & History Check</h2>
+            <p>Checking theft and salvage/flood status requires insurance industry data.</p>
+            <div id="theftResults">
+                <p class="disclaimer">🔍 <strong>NICB VINCheck:</strong> Free service limited to 5 searches per IP per day. 
+                <a href="https://www.nicb.org/vincheck" target="_blank">Visit NICB VINCheck</a> for official check.</p>
+                <div id="theftData">
+                    <!-- Theft/salvage/flood results will appear here -->
+                </div>
+            </div>
+        </div>
 
-        <div class="no-results" id="noResults" style="display: block;">Enter a 17-character VIN above to decode.</div>
+        <!-- Recall & Safety Section -->
+        <div class="section" id="recallSection" style="display: none;">
+            <h2>Safety & Recall Information</h2>
+            <p>Safety data from NHTSA vehicle database.</div>
+            <div id="recallData">
+                <!-- Recall/safety results will appear here -->
+            </div>
+            <p class="disclaimer">🔍 <strong>NHTSA Safety Recalls:</strong> Check for open recalls at <a href="https://www.nhtsa.gov/recalls" target="_blank">NHTSA.gov/recalls</a></p>
+        </div>
+
+        <!-- Incident/Condition History Section -->
+        <div class="section" id="historySection" style="display: none;">
+            <h2>Incident & Condition History</h2>
+            <p>Comprehensive vehicle history requires a paid vehicle history report.</div>
+            <div id="historyData">
+                <p class="disclaimer">📋 <strong>Note:</strong> Full incident/condition history (accidents, service records, ownership history) requires a paid vehicle history report from services like Carfax or AutoCheck. The free NHTSA database provides limited safety and specification data only.</div>
+            </div>
+        </div>
 
         <div class="footer">
-            <p>AutoVin - Free VIN Decoder using NHTSA API</p>
+            <p>AutoVin - Free VIN Decoder</p>
             <p><a href="https://github.com/marafa/AutoVin" target="_blank">View on GitHub</a></p>
         </div>
     </div>
@@ -234,42 +239,60 @@
         // DOM Elements
         const vinInput = document.getElementById('vinInput');
         const checkBtn = document.getElementById('checkBtn');
-        const vinCard = document.getElementById('vinCard');
-        const resultsCard = document.getElementById('resultsCard');
-        const errorMsg = document.getElementById('errorMsg');
-        const successMsg = document.getElementById('successMsg');
+        const inputSection = document.getElementById('inputSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const theftSection = document.getElementById('theftSection');
+        const recallSection = document.getElementById('recallSection');
+        const historySection = document.getElementById('historySection');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const theftData = document.getElementById('theftData');
+        const recallData = document.getElementById('recallData');
+        const historyData = document.getElementById('historyData');
         const noResults = document.getElementById('noResults');
-        const fieldsContainer = document.getElementById('fields');
 
-        // Initialize: hide results, show input
-        vinCard.style.display = 'block';
-        resultsCard.style.display = 'none';
-        errorMsg.style.display = 'none';
-        successMsg.style.display = 'none';
+        // Initialize: show input section, hide others
+        inputSection.style.display = 'block';
+        resultsSection.style.display = 'none';
+        theftSection.style.display = 'none';
+        recallSection.style.display = 'none';
+        historySection.style.display = 'none';
         noResults.style.display = 'block';
+        clearAllMessages();
 
         // Check VIN button click
         checkBtn.addEventListener('click', function() {
             const vin = vinInput.value.trim();
-            showLoading(true);
-            clearResults();
+            clearAllMessages();
+            hideAllSectionsExcept(inputSection);
 
             // Validate VIN length
             if (!vin || vin.length !== 17) {
                 showError('Please enter exactly 17 characters');
-                showLoading(false);
+                showSection(inputSection);
                 return;
             }
 
             // Validate VIN character pattern
             if (!VALID_VIN_PATTERN.test(vin)) {
-                showError('Invalid VIN format. Use only: A-H, J-N, P-R, Z, 0-9 (no I, O, Q)');
-                showLoading(false);
+                showError('Invalid VIN format. Use only: A-H, J-N, P-R, Z and numbers 0-9 (no I, O, Q)');
+                showSection(inputSection);
                 return;
             }
 
-            // Make API call
-            callAPI(vin);
+            // Show loading state
+            showSection(inputSection);
+            document.getElementById('checkBtn').disabled = true;
+            document.getElementById('checkBtn').textContent = 'Decoding...';
+
+            // Make API calls in parallel
+            Promise.all([
+                callNHTSAAPI(vin),      // NHTSA API for vehicle data
+                callTheftCheck(vin),    // Theft/salvage/flood check
+                callRecallCheck(vin)    // Recall/safety check
+            ]).then(() => {
+                document.getElementById('checkBtn').disabled = false;
+                document.getElementById('checkBtn').textContent = 'Check VIN';
+            });
         });
 
         // Enter key support
@@ -279,103 +302,177 @@
             }
         });
 
-        // API call function
-        function callAPI(vin) {
-            fetch(`${API_BASE}/${vin}?format=json`)
+        // NHTSA API call
+        function callNHTSAAPI(vin) {
+            return fetch(`${API_BASE}/${vin}?format=json`)
                 .then(response => {
-                    // Hide loading spinner immediately
-                    showLoading(false);
-
-                    if (!response.ok) {
-                        showError('API request failed: ' + response.status);
-                        return;
-                    }
-
+                    if (!response.ok) throw new Error('API request failed');
                     return response.json();
                 })
                 .then(data => {
-                    // Hide error/success messages initially
-                    hideMessages();
-
-                    if (!data || !data.Results || data.Results.length === 0) {
-                        showError('No data found for this VIN. It may be invalid or not in the NHTSA database.');
-                        return;
+                    if (data.Results && data.Results.length > 0) {
+                        displayNHTSARecord(data.Results[0]);
+                    } else {
+                        showError('No NHTSA data found for this VIN');
                     }
-
-                    // Display results
-                    displayResults(data.Results[0]);
-                    showSuccess();
                 })
                 .catch(error => {
-                    showLoading(false);
-                    showError('Error connecting to VIN decoder. Please try again.');
-                    console.error('VIN decode error:', error);
+                    console.error('NHTSA API error:', error);
+                    showError('Error fetching NHTSA data');
                 });
         }
 
-        function displayResults(data) {
-            noResults.style.display = 'none';
-            resultsCard.style.display = 'block';
-            fieldsContainer.innerHTML = '';
-
-            // Extract and display key fields
-            const fields = [
-                { key: 'Make', label: 'Make' },
-                { key: 'Model', label: 'Model' },
-                { key: 'Year', label: 'Year' },
-                { key: 'Trim', label: 'Trim' },
-                { key: 'BodyClass', label: 'Body Type' },
-                { key: 'Engine', label: 'Engine' },
-                { key: 'FuelType', label: 'Fuel Type' },
-                { key: 'PlantCountry', label: 'Plant Country' },
-            ];
-
-            fields.forEach(field => {
-                const value = data[field.key] || 'N/A';
-                const fieldDiv = document.createElement('div');
-                fieldDiv.className = 'field-row';
-                fieldDiv.innerHTML = `
-                    <span class="field-label">${field.label}</span>
-                    <span class="field-value">${value}</span>
-                `;
-                fieldsContainer.appendChild(fieldDiv);
-            });
+        // Theft/salvage/flood check - uses NICB VINCheck concept
+        // Since NICB has no public API, we provide guidance and note
+        function callTheftCheck(vin) {
+            // NICB VINCheck doesn't have a public API, so we provide guidance
+            showTheftInfo(vin);
         }
 
-        function showError(message) {
-            hideMessages();
-            errorMsg.style.display = 'block';
-            errorMsg.textContent = message;
+        function showTheftInfo(vin) {
+            // Provide information about checking theft/salvage/flood
+            // NICB VINCheck is free but rate-limited to 5 per IP per day
+            theftData.innerHTML = `
+                <p>🔍 <strong>Theft & Salvage Check:</strong></p>
+                <p>The National Insurance Crime Bureau (NICB) offers a free VINCheck service 
+                at <a href="https://www.nicb.org/vincheck" target="_blank">nicb.org/vincheck</a>. 
+                This service checks if a vehicle has been reported as:</p>
+                <ul>
+                    <li>Stolen and not recovered</li>
+                    <li>Salvage-damaged</li>
+                    <li>Flood-damaged</li>
+                </ul>
+                <p><strong>Limit:</strong> 5 searches per IP address per 24 hours.</p>
+                <p><strong>Important:</strong> A clean NICB result does not guarantee a clean history. 
+                For comprehensive history, consider a paid vehicle history report.</p>
+                <p><a href="https://www.nicb.org/vincheck" target="_blank" class="btn-link">Check VIN on NICB VINCheck</a></p>
+            `;
+            showSection(theftSection);
         }
 
-        function showSuccess() {
-            hideMessages();
-            successMsg.style.display = 'block';
-            noResults.style.display = 'none';
-            resultsCard.style.display = 'block';
-        }
-
-        function hideMessages() {
-            errorMsg.style.display = 'none';
-            successMsg.style.display = 'none';
-        }
-
-        function showLoading(show) {
-            checkBtn.disabled = show;
-            if (show) {
-                checkBtn.innerHTML = 'Decoding...<span class="spinner"></span>';
+        // Recall/safety check using NHTSA data
+        function callRecallCheck(vin) {
+            // NHTSA API may have some safety data, but full recall data is at NHTSA.gov/recalls
+            // We'll extract what we can from the NHTSA API response and provide links
+            // The main NHTSA API call already happened, so we use its data
+            if (window.lastNHTSAData) {
+                displayRecallData(window.lastNHTSAData);
             } else {
-                checkBtn.innerHTML = 'Check VIN';
+                // If we don't have NHTSA data yet, show info section and link
+                showRecallInfo();
             }
         }
 
-        function clearResults() {
-            resultsCard.style.display = 'none';
-            noResults.style.display = 'block';
-            fieldsContainer.innerHTML = '';
-            successMsg.style.display = 'none';
-            errorMsg.style.display = 'none';
+        function displayRecallData(data) {
+            // Extract safety-related fields from NHTSA response
+            const safetyFields = [
+                'AirBagLocCurtain',
+                'AirBagLocFront',
+                'ActiveSafetySysNote',
+                'ForwardCollisionWarning',
+                'LaneDepartureWarning',
+                'DynamicBrakeSupport'
+            ];
+
+            const hasSafetyData = safetyFields.some(key => data[key]);
+
+            if (hasSafetyData) {
+                recallData.innerHTML = `
+                    <h3>Safety Features Identified:</h3>
+                    <ul>
+                        ${safetyFields.filter(key => data[key]).map(key => {
+                            const value = data[key] || 'Not specified';
+                            return `<li><strong>${key}:</strong> ${value}</li>`;
+                        }).join('')}
+                    </ul>
+                `;
+                // Also add the NHTSA recall link
+                recallData.innerHTML += `<p><a href="https://www.nhtsa.gov/recalls" target="_blank">Check for open recalls at NHTSA.gov/recalls</a></p>`;
+            } else {
+                showRecallInfo();
+            }
         }
-</script>
+
+        function showRecallInfo() {
+            recallData.innerHTML = `
+                <p>• <strong>Safety Recall Information:</strong> The NHTSA vehicle database 
+                provides some safety feature data, but for complete recall information, visit:</p>
+                <p><a href="https://www.nhtsa.gov/recalls" target="_blank">NHTSA.gov/recalls</a></p>
+                <p class="disclaimer">• The NHTSA database provides safety feature information but may not include all open recalls. 
+                Always check the official NHTSA recall website for the most current information.</p>`;
+            showSection(recallSection);
+        }
+
+        // Incident/condition history
+        function showHistoryInfo() {
+            historyData.innerHTML = `
+                <p>📋 <strong>Incident & Condition History:</strong></p>
+                <p>Comprehensive vehicle history (accidents, service records, ownership history, 
+                mileage verification) requires a paid vehicle history report from services like:</p>
+                <ul>
+                    <li><a href="https://www.carfax.com" target="_blank">Carfax</a></li>
+                    <li><a href="https://www.autocheck.com" target="_blank">AutoCheck</a></li>
+                </ul>
+                <p class="disclaimer">📋 <strong>Note:</strong> The free NHTSA database provides limited safety and specification data. 
+                Full incident/condition history requires a paid vehicle history report.</p>`;
+            showSection(historySection);
+        }
+
+        // Helper functions
+        function showSection(section) {
+            inputSection.style.display = 'none';
+            resultsSection.style.display = 'none';
+            theftSection.style.display = section === 'theft' ? 'block' : 'none';
+            recallSection.style.display = section === 'recall' ? 'block' : 'none';
+            historySection.style.display = section === 'history' ? 'block' : 'none';
+        }
+
+        function clearAllMessages() {
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('successMsg').style.display = 'none';
+        }
+
+        function showError(message) {
+            // Can be displayed in the noResults area
+            noResults.textContent = message;
+            noResults.style.display = 'block';
+        }
+
+        function hideMessages() {
+            noResults.style.display = 'none';
+        }
+
+        function showSection(section) {
+            inputSection.style.display = section === 'input' ? 'block' : 'none';
+            resultsSection.style.display = section === 'results' ? 'block' : 'none';
+            theftSection.style.display = section === 'theft' ? 'block' : 'none';
+            recallSection.style.display = section === 'recall' ? 'block' : 'none';
+            historySection.style.display = section === 'history' ? 'block' : 'none';
+        }
+
+        function hideAllSectionsExcept(sectionToShow) {
+            inputSection.style.display = 'none';
+            resultsSection.style.display = 'none';
+            theftSection.style.display = 'none';
+            recallSection.style.display = 'none';
+            historySection.style.display = 'none';
+            // Show the requested section
+            if (sectionToShow === 'input') inputSection.style.display = 'block';
+            else if (sectionToShow === 'results') resultsSection.style.display = 'block';
+            else if (sectionToShow === 'theft') theftSection.style.display = 'block';
+            else if (sectionToShow === 'recall') recallSection.style.display = 'block';
+            else if (sectionToShow === 'history') historySection.style.display = 'block';
+        }
+
+        // Allow pressing Enter to check
+        vinInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkBtn.click();
+            }
+        });
+
+        // Focus input on load
+        window.onload = () => vinInput.focus();
+    </script>
 </body>
 </html>
