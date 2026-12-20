@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoVin - Free VIN Checker</title>
+    <title>AutoVin - Free VIN Decoder</title>
     <style>
         :root {
             --primary: #2c3e50;
@@ -28,51 +28,41 @@
         }
 
         .container {
-            max-width: 800px;
-            margin: 0 auto;
+            max-width: 600px;
+            margin: 20px auto;
             padding: 20px;
         }
 
         h1 {
             text-align: center;
-            padding: 40px 0;
+            padding: 20px 0;
             color: var(--accent);
             text-transform: uppercase;
             letter-spacing: 2px;
         }
 
-        .logo {
-            text-align: center;
-            padding: 20px;
-        }
-
-        .logo img {
-            max-width: 120px;
-            filter: drop-shadow(0 0 10px var(--accent));
-        }
-
         .search-section {
             background: var(--secondary);
-            padding: 30px;
+            padding: 20px;
             border-radius: 8px;
             margin: 20px 0;
         }
 
         .search-section h2 {
             color: var(--accent);
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             text-align: center;
             text-transform: uppercase;
-            font-size: 1.2rem;
+            font-size: 1rem;
         }
 
         .vin-input {
             width: 100%;
-            padding: 15px;
-            font-size: 1.1rem;
+            padding: 12px;
+            font-size: 1rem;
             border: none;
             border-radius: 4px;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             background: var(--dark);
             color: var(--light);
         }
@@ -84,12 +74,12 @@
 
         .check-btn {
             width: 100%;
-            padding: 15px;
+            padding: 12px;
             background: var(--accent);
             color: white;
             border: none;
             border-radius: 4px;
-            font-size: 1.1rem;
+            font-size: 1rem;
             cursor: pointer;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -106,26 +96,26 @@
         }
 
         .results {
-            margin-top: 30px;
+            margin-top: 20px;
             display: none;
         }
 
-        .result-card {
-            background: var(--secondary);
-            padding: 20px;
+        .result {
+            background: var(--dark);
+            padding: 15px;
             border-radius: 8px;
-            margin: 15px 0;
+            margin: 10px 0;
             border-left: 4px solid var(--accent);
         }
 
-        .result-card.hidden {
+        .result.hidden {
             display: none;
         }
 
         .field-label {
             color: var(--accent);
             text-transform: uppercase;
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             letter-spacing: 1px;
             margin-bottom: 5px;
             display: block;
@@ -133,37 +123,21 @@
 
         .field-value {
             color: var(--light);
-            margin-bottom: 10px;
+            font-size: 1rem;
         }
-
-        .field-value strong {
-            color: var(--light);
-        }
-
-        .risk-flag {
-            padding: 8px 12px;
-            border-radius: 4px;
-            margin: 5px 0;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .risk-salvage { background: #c0392b; color: white; }
-        .risk-flood { background: #e67e22; color: white; }
-        .risk-clean { background: #27ae60; color: white; }
 
         .no-results {
             text-align: center;
-            padding: 40px;
+            padding: 20px;
             color: #7f8c8d;
+            display: block;
         }
 
         .footer {
             text-align: center;
-            padding: 30px;
+            padding: 20px;
             color: #7f8c8d;
-            font-size: 0.85rem;
+            font-size: 0.8rem;
         }
 
         .footer a {
@@ -179,9 +153,6 @@
             .container {
                 padding: 10px;
             }
-            h1 {
-                font-size: 1.5rem;
-            }
         }
     </style>
 </head>
@@ -189,10 +160,6 @@
     <div class="container">
         <h1>AutoVin</h1>
         
-        <div class="logo">
-            <!-- Logo would go here -->
-        </div>
-
         <div class="search-section">
             <h2>Check VIN</h2>
             <input type="text" id="vinInput" class="vin-input" placeholder="Enter 17-character VIN" maxlength="17">
@@ -200,13 +167,13 @@
         </div>
 
         <div class="results" id="results">
-            <div id="noResults" class="no-results">No results found. Check that the VIN is 17 characters and valid.</div>
+            <div id="noResults" class="no-results">Enter a VIN above to decode.</div>
             <div id="resultsContainer"></div>
         </div>
 
         <div class="footer">
-            <p>AutoVin - Free VIN Decoder</p>
-            <p><a href="https://github.com/yourusername/AutoVin" target="_blank">View on GitHub</a></p>
+            <p>AutoVin - Free VIN Decoder using NHTSA API</p>
+            <p><a href="https://github.com/marafa/AutoVin" target="_blank">View on GitHub</a></p>
         </div>
     </div>
 
@@ -231,6 +198,12 @@
                 return;
             }
 
+            // Validate VIN format (only valid VIN characters)
+            if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+                showError('Invalid VIN format. VIN must be 17 characters using letters A-H, J-N, P-R, Z and numbers 0-9 (no I, O, Q)');
+                return;
+            }
+
             // Disable button during API call
             const checkBtn = document.getElementById('checkBtn');
             checkBtn.disabled = true;
@@ -238,23 +211,40 @@
 
             // Call NHTSA API
             fetch(`${API_URL}/${vin}?format=json`)
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('API request failed: ' + response.status);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    // Check if we have results
                     if (data.Results && data.Results.length > 0) {
                         decodeVIN(data.Results[0]);
+                        noResults.style.display = 'none';
+                        resultsContainer.style.display = 'block';
                     } else {
-                        showError('No data found for this VIN. It may be invalid or not in NHTSA database.');
+                        showError('No data found for this VIN. It may be invalid or not in NHTSA database. VINs from 1981-present are supported.');
                     }
                 })
                 .catch(error => {
-                    showError('Error decoding VIN. Please try again.');
                     console.error('Error:', error);
+                    showError('Error decoding VIN. Please try again. ' + error.message);
                 })
                 .finally(() => {
                     checkBtn.disabled = false;
                     checkBtn.textContent = 'Check VIN';
                 });
         });
+
+        function showError(message) {
+            const noResults = document.getElementById('noResults');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            noResults.style.display = 'block';
+            resultsContainer.style.display = 'none';
+            noResults.textContent = message;
+        }
 
         function decodeVIN(data) {
             const resultsContainer = document.getElementById('resultsContainer');
@@ -264,76 +254,39 @@
             // Clear previous
             resultsContainer.innerHTML = '';
 
-            // Basic decoded fields
+            // Build results HTML from the NHTSA API response
+            const make = data.Make || 'N/A';
+            const model = data.Model || 'N/A';
+            const year = data.Year || 'N/A';
+            const trim = data.Trim || 'N/A';
+            const bodyClass = data.BodyClass || 'N/A';
+            const engine = data.Engine || 'N/A';
+            const fuelType = data.FuelType || 'N/A';
+            const plantCountry = data.PlantCountry || 'N/A';
+            const driveType = data.DriveType || 'N/A';
+
             const fields = [
-                { label: 'Make', value: data.Make || 'N/A' },
-                { label: 'Model', value: data.Model || 'N/A' },
-                { label: 'Year', value: data.Year || 'N/A' },
-                { label: 'Trim', value: data.Trim || 'N/A' },
-                { label: 'Body Class', value: data.BodyClass || 'N/A' },
-                { label: 'Engine', value: data.Engine || 'N/A' },
-                { label: 'Plant Country', value: data.PlantCountry || 'N/A' },
-                { label: 'Drive Type', value: data.DriveType || 'N/A' },
+                { label: 'Make', value: make },
+                { label: 'Model', value: model },
+                { label: 'Year', value: year },
+                { label: 'Trim', value: trim },
+                { label: 'Body Class', value: bodyClass },
+                { label: 'Engine', value: engine },
+                { label: 'Fuel Type', value: fuelType },
+                { label: 'Plant Country', value: plantCountry },
+                { label: 'Drive Type', value: driveType },
             ];
 
-            // Add fields to DOM
+            // Add each field to the results container
             fields.forEach(field => {
-                const card = document.createElement('div');
-                card.className = 'result-card';
-                card.innerHTML = `
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'result';
+                resultDiv.innerHTML = `
                     <div class="field-label">${field.label}</div>
                     <div class="field-value"><strong>${field.value}</strong></div>
                 `;
-                resultsContainer.appendChild(card);
+                resultsContainer.appendChild(resultDiv);
             });
-
-            // Check for risk flags
-            const riskFlags = checkRiskFlags(data);
-            if (riskFlags.length > 0) {
-                const riskSection = document.createElement('div');
-                riskSection.innerHTML = '<div class="field-label">Risk Flags</div>';
-                riskFlags.forEach(flag => {
-                    const flagDiv = document.createElement('div');
-                    flagDiv.className = `risk-flag risk-${flag.type}`;
-                    flagDiv.textContent = flag.text;
-                    riskSection.appendChild(flagDiv);
-                });
-                // Insert after first card
-                if (resultsContainer.firstChild) {
-                    resultsContainer.insertBefore(riskSection, resultsContainer.firstChild.nextSibling);
-                } else {
-                    resultsContainer.appendChild(riskSection);
-                }
-            }
-        }
-
-        function checkRiskFlags(data) {
-            const flags = [];
-            
-            // Check for salvage/rebuilt indicators in text
-            const text = (data.Model || '') + ' ' + (data.Trim || '');
-            const lowerText = text.toLowerCase();
-            
-            if (lowerText.includes('salvage') || lowerText.includes('rebuilt')) {
-                flags.push({ type: 'salvage', text: 'Salvage/Rebuilt Title Flagged' });
-            }
-            if (lowerText.includes('flood')) {
-                flags.push({ type: 'flood', text: 'Flood Damage Indicator' });
-            }
-            if (lowerText.includes('lien')) {
-                flags.push({ type: 'lien', text: 'Lien History Present' });
-            }
-            
-            return flags;
-        }
-
-        function showError(message) {
-            const resultsContainer = document.getElementById('resultsContainer');
-            const noResults = document.getElementById('noResults');
-            
-            noResults.style.display = 'block';
-            resultsContainer.style.display = 'none';
-            noResults.textContent = message;
         }
 
         // Allow pressing Enter to check
