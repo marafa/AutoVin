@@ -1,95 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AutoVin - VIN Decoder</title>
-    <style>
-        body {font-family: sans-serif; padding: 20px; background: #2c3e50; color: #ecf0f1;}
-        .container {max-width: 600px; margin: 0 auto;}
-        .vin-input {width: 100%; padding: 10px; margin: 10px 0; background: #34495e; color: #ecf0f1; border: none; border-radius: 4px;}
-        .check-btn {width: 100%; padding: 10px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer;}
-        .check-btn:disabled {background: #7f8c8d; cursor: not-allowed;}
-        .result {background: #34495e; padding: 10px; margin: 5px 0; border-radius: 4px; display: none;}
-        .result.show {display: block;}
-        .error {background: #c0392b; color: white; padding: 10px; border-radius: 4x; margin: 10px 0;}
-        .no-results {background: #7f8c8d; color: #ecf0f1; padding: 10px; border-radius: 4px; display: block; text-align: center;}
-    </style>
+  <meta charset="UTF-8">
+  <title>AutoVin</title>
+  <style>
+    body {background:#2c3e50; color:#ecf0f1; padding:20px; font-family:sans-serif;}
+    .container {max-width:500px; margin:0 auto;}
+    .vin {width:100%;padding:10px;background:#34495e;color:#ecf0f1;border:none;border-radius:4px;margin:10px 0;}
+    .check {width:100%;padding:10px;background:#e74c3c;color:white;border:none;border-radius:4px;cursor:pointer;}
+    .check:disabled{background:#7f8c8d;cursor:not-allowed;}
+    #results {margin:10px 0;padding:10px;background:#34495e;border-radius:4px;display:none;}
+    .error {background:#c0392b;color:white;padding:10px;border-radius:4px;margin:10px 0;}
+  </style>
 </head>
 <body>
-<div class="container">
+  <div class="container">
     <h1>AutoVin</h1>
-    <input type="text" id="vinInput" class="vin-input" placeholder="Enter 17-character VIN" maxlength="17">
-    <button type="button" class="check-btn" id="checkBtn">Check VIN</button>
-    <div id="results" class="no-results">Enter a VIN above to decode.</div>
-    <div id="errors" style="display: none;"></div>
-</div>
+    <input type="text" id="vin" class="vin" placeholder="17-char VIN" maxlength="17">
+    <button type="button" class="check" id="go">Check VIN</button>
+    <div id="results" class="no-results">Enter a VIN above.</div>
+    <div id="errors" style="display:none;"></div>
+  </div>
 
-<script>
-document.getElementById('checkBtn').addEventListener('click', function() {
-    const vin = document.getElementById('vinInput').value.trim();
-    const resultsDiv = document.getElementById('results');
+  <script>
+    const go = document.getElementById('go');
+    const vin = document.getElementById('vin');
+    const results = document.getElementById('results');
     const noResults = document.getElementById('noResults');
-    const errorDiv = document.getElementById('errors');
-    
-    // Clear previous results
-    noResults.style.display = 'none';
-    resultsDiv.innerHTML = '';
-    errorDiv.innerHTML = '';
-    errorDiv.style.display = 'none';
-    resultsDiv.style.display = 'none';
-    
-    if (!vin || vin.length !== 17) {
-        showError('Please enter exactly 17 characters');
+    const errors = document.getElementById('errors');
+
+    go.addEventListener('click', function() {
+      const v = vin.value.trim();
+      clearErrors();
+      if (!v || v.length !== 17) {
+        showError('Enter exactly 17 characters');
         return;
-    }
-    
-    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
-        showError('Invalid VIN format. Use only: A-H, J-N, P-R, Z and numbers 0-9 (no I, O, Q)');
+      }
+      if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) {
+        showError('Invalid VIN characters. Use: A-H, J-N, P-R, Z, 0-9 (no I,O,Q)');
         return;
-    }
-    
-    document.getElementById('checkBtn').disabled = true;
-    document.getElementById('checkBtn').textContent = 'Decoding...';
-    noResults.style.display = 'none';
-    resultsDiv.style.display = 'none';
-    errorDiv.style.display = 'none';
-    
-    fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/' + vin + '?format=json')
-        .then(response => {
-            if (!response.ok) throw new Error('Network error: ' + response.status);
-            return response.json();
+      }
+      go.disabled = true;
+      go.textContent = 'Decoding...';
+      fetch('https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/' + v + '?format=json')
+        .then(r => {
+          if (!r.ok) throw new Error('Network error ' + r.status);
+          return r.json();
         })
-        .then(data => {
-            document.getElementById('checkBtn').disabled = false;
-            document.getElementById('checkBtn').textContent = 'Check VIN';
-            if (data.Results && data.Results.length > 0) {
-                const r = data.Results[0];
-                const fields = ['Make', 'Model', 'Year', 'Trim', 'BodyClass', 'Engine', 'FuelType', 'PlantCountry'];
-                let html = '<h3>Vehicle Specifications</h3>';
-                fields.forEach(field => {
-                    html += '<div><strong>' + field + ': </strong>' + (r[field] || 'N/A') + '</div>';
-                });
-                html += '<p><a href="https://www.nhtsa.gov/recalls" target="_blank">Check for recalls at NHTSA.gov/recalls</a></div>';
-                resultsDiv.innerHTML = html;
-                resultsDiv.style.display = 'block';
-            } else {
-                showError('No data found for this VIN. It may be invalid or not in the NHTSA database.');
-            }
+        .then(d => {
+          document.getElementById('go').disabled = false;
+          document.getElementById('go').textContent = 'Check VIN';
+          if (d.Results && d.Results.length > 0) {
+            const r = d.Results[0];
+            const html = '<h3>Make: ' + r.Make + '</h3><h3>Model: ' + r.Model + '</h3><h3>Year: ' + r.Year + '</h3>';
+            document.getElementById('results').innerHTML = html;
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('noResults').style.display = 'none';
+          } else {
+            showError('No data found for this VIN.');
+          }
         })
-        .catch(error => {
-            document.getElementById('checkBtn').disabled = false;
-            document.getElementById('checkBtn').textContent = 'Check VIN';
-            showError('Error fetching data: ' + error.message);
+        .catch(e => {
+          document.getElementById('go').disabled = false;
+          document.getElementById('go').textContent = 'Check VIN';
+          showError('Error: ' + e.message);
         });
-    
-    function showError(message) {
-        const errorDiv = document.getElementById('errors');
-        const noResults = document.getElementById('noResults');
-        errorDiv.style.display = 'block';
-        noResults.style.display = 'none';
-        errorDiv.textContent = message;
-    }
+}
+
+function showError(m) {
+  const e = document.getElementById('errors');
+  const n = document.getElementById('noResults');
+  e.style.display = 'block';
+  n.style.display = 'none';
+  e.textContent = m;
+}
 </script>
 </body>
 </html>
